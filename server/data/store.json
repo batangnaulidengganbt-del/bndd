@@ -1,0 +1,90 @@
+{
+  "credentials": {},
+  "companySettings": {
+    "companyName": "Perusahaan Anda",
+    "ownerName": "Nama Pemilik",
+    "logoDataUrl": "",
+    "primaryColor": "#0F2942",
+    "accentColor": "#1D4ED8",
+    "updatedAt": "2026-11-30",
+    "updatedBy": "Sistem"
+  },
+  "roleSignatures": {
+    "operator": {
+      "role": "operator",
+      "nama": "Operator Portal",
+      "jabatan": "Operator Portal",
+      "ttdDataUrl": "",
+      "updatedAt": "2026-11-30"
+    },
+    "admin_ops": {
+      "role": "admin_ops",
+      "nama": "Admin Operasional",
+      "jabatan": "Admin Operasional",
+      "ttdDataUrl": "",
+      "updatedAt": "2026-11-30"
+    },
+    "admin_timbangan": {
+      "role": "admin_timbangan",
+      "nama": "Admin Timbangan",
+      "jabatan": "Admin Timbangan",
+      "ttdDataUrl": "",
+      "updatedAt": "2026-11-30"
+    },
+    "finance": {
+      "role": "finance",
+      "nama": "Finance & Akuntansi",
+      "jabatan": "Finance & Akuntansi",
+      "ttdDataUrl": "",
+      "updatedAt": "2026-11-30"
+    },
+    "owner": {
+      "role": "owner",
+      "nama": "Nama Pemilik",
+      "jabatan": "Owner / Pemilik Perusahaan",
+      "ttdDataUrl": "",
+      "updatedAt": "2026-11-30"
+    },
+    "spv": {
+      "role": "spv",
+      "nama": "Supervisor (SPV)",
+      "jabatan": "Supervisor (SPV)",
+      "ttdDataUrl": "",
+      "updatedAt": "2026-11-30"
+    },
+    "direktur_utama": {
+      "role": "direktur_utama",
+      "nama": "Direktur Utama",
+      "jabatan": "Direktur Utama",
+      "ttdDataUrl": "",
+      "updatedAt": "2026-11-30"
+    },
+    "hrd": {
+      "role": "hrd",
+      "nama": "HRD Manager",
+      "jabatan": "HRD Manager",
+      "ttdDataUrl": "",
+      "updatedAt": "2026-11-30"
+    }
+  },
+  "operationalActivities": [],
+  "weighbridgeRecords": [],
+  "financialRecords": [],
+  "journalEntries": [],
+  "pettyCashRequests": [],
+  "employees": [],
+  "attendanceRecords": [],
+  "leaveRequests": [],
+  "emailLogs": [],
+  "sheetsConfig": {
+    "spreadsheetId": "",
+    "spreadsheetUrl": "",
+    "driveFolderId": "",
+    "driveFolderUrl": "",
+    "lastSyncedAt": "",
+    "lastDriveBackupAt": "",
+    "lastDriveFileUrl": "",
+    "hrdNotificationEmail": "batangnaulidengganbt@gmail.com",
+    "lastSyncedBy": ""
+  }
+}

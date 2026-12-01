@@ -1,0 +1,237 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f4f2ee;
+    color: #1c1917;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-container {
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  /* A4 (Laser / Inkjet) print refinements */
+  body[data-print-mode^="a4"] th,
+  body[data-print-mode^="a4"] td {
+    padding: 5px 8px !important;
+    font-size: 10.5px !important;
+  }
+
+  /* Continuous Form (Printer Dot Matrix: 9.5"x5.5" & 9.5"x11") */
+  body[data-print-mode^="continuous"] {
+    font-family: var(--font-mono) !important;
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+    color: #000000 !important;
+  }
+
+  body[data-print-mode^="continuous"] *,
+  body[data-print-mode^="continuous"] *::before,
+  body[data-print-mode^="continuous"] *::after {
+    background-color: transparent !important;
+    background-image: none !important;
+    box-shadow: none !important;
+    color: #000000 !important;
+    border-radius: 0 !important;
+  }
+
+  body[data-print-mode^="continuous"] .print-hide-continuous {
+    display: none !important;
+  }
+
+  body[data-print-mode^="continuous"] .print-kop-surat {
+    margin-bottom: 8px !important;
+    padding-bottom: 6px !important;
+    border-bottom: 1.5px dashed #000000 !important;
+  }
+
+  body[data-print-mode^="continuous"] .rounded-lg,
+  body[data-print-mode^="continuous"] .rounded-md,
+  body[data-print-mode^="continuous"] .rounded {
+    border-color: #000000 !important;
+  }
+
+  body[data-print-mode^="continuous"] th,
+  body[data-print-mode^="continuous"] td {
+    padding: 3px 5px !important;
+    font-size: 9.5px !important;
+    border-bottom: 1px dashed #334155 !important;
+  }
+
+  body[data-print-mode^="continuous"] th {
+    border-top: 1px solid #000000 !important;
+    border-bottom: 1px solid #000000 !important;
+    font-weight: 700 !important;
+  }
+
+  body[data-print-mode="continuous-half"] .print-slip-card {
+    padding: 8px 10px !important;
+  }
+
+  body[data-print-mode="continuous-half"] .print-slip-sig-box {
+    padding: 6px !important;
+  }
+
+  body[data-print-mode="continuous-half"] .print-slip-sig-space {
+    height: 44px !important;
+    margin-top: 4px !important;
+    margin-bottom: 4px !important;
+  }
+
+  /* Targeted Slip-only print scope (Slip SPB Timbangan Aktif) */
+  body[data-print-scope="timbangan-slip"] .print-hide-on-slip {
+    display: none !important;
+  }
+
+  /* Targeted 4-Ply Continuous Form Payment Slip print scope */
+  body[data-print-scope="payment-slip"] .print-hide-on-payment-slip,
+  body[data-print-scope="payment-slip"] .print-kop-surat {
+    display: none !important;
+  }
+
+  body[data-print-scope="payment-slip"] .print-payment-ply-page {
+    page-break-after: always;
+    break-after: page;
+  }
+
+  body[data-print-scope="payment-slip"] .print-payment-ply-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
+/* Official Google Sign-In Button Styles */
+.gsi-material-button {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  user-select: none;
+  background-color: #ffffff;
+  background-image: none;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  box-sizing: border-box;
+  color: #1e293b;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 500;
+  height: 40px;
+  letter-spacing: 0.15px;
+  outline: none;
+  overflow: hidden;
+  padding: 0 14px;
+  position: relative;
+  text-align: center;
+  transition: background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+  vertical-align: middle;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gsi-material-button:hover:not(:disabled) {
+  background-color: #f8fafc;
+  border-color: #94a3b8;
+}
+
+.gsi-material-button:focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.gsi-material-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.gsi-material-button .gsi-material-button-content-wrapper {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  height: 100%;
+  justify-content: center;
+  position: relative;
+  width: 100%;
+  gap: 10px;
+}
+
+.gsi-material-button .gsi-material-button-icon {
+  height: 18px;
+  width: 18px;
+  min-width: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gsi-material-button .gsi-material-button-contents {
+  flex-grow: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

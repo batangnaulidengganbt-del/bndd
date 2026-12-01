@@ -1,0 +1,8 @@
+{
+  "name": "SIM Operasional & HRD Perusahaan",
+  "description": "Aplikasi web manajemen operasional, keuangan, absensi karyawan, registrasi BPJS, dan pengajuan cuti dengan notifikasi email otomatis berbasis Google Sheets dan Apps Script.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

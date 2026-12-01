@@ -1,0 +1,20 @@
+{
+  "firestore": {
+    "database": "ai-studio-simoperasionalhr-5bca8664-80ea-4e8d-84a6-3ea858a3af8b",
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "public": "dist",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  }
+}

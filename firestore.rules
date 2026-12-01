@@ -1,0 +1,990 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny Catch-All)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Helpers
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email == 'batangnaulidengganbt@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function workspaceExists(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    function isWorkspaceOwner(workspaceId) {
+      return isSignedIn()
+        && workspaceExists(workspaceId)
+        && get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid == request.auth.uid;
+    }
+
+    function isWorkspaceMember(workspaceId) {
+      return isAdmin()
+        || isWorkspaceOwner(workspaceId)
+        || (isSignedIn()
+          && workspaceExists(workspaceId)
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/members/$(request.auth.uid)));
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Helpers (Eight Pillars: Strict Keys, Types & Bounds)
+    // -------------------------------------------------------------------------
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWorkspace(data) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'companyName', 'ownerName', 'logoDataUrl',
+          'primaryColor', 'accentColor', 'loginBgColor', 'loginBgDataUrl',
+          'ringkasanSubjudul', 'ringkasanJudul', 'ringkasanDeskripsi',
+          'updatedBy', 'updatedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'companyName', 'ownerName', 'logoDataUrl',
+          'primaryColor', 'accentColor', 'loginBgColor', 'loginBgDataUrl',
+          'ringkasanSubjudul', 'ringkasanJudul', 'ringkasanDeskripsi',
+          'updatedBy', 'updatedAtLabel', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerUid)
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 200
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 200
+        && data.logoDataUrl is string && data.logoDataUrl.size() <= 450000
+        && data.primaryColor is string && data.primaryColor.size() >= 4 && data.primaryColor.size() <= 20
+        && data.accentColor is string && data.accentColor.size() >= 4 && data.accentColor.size() <= 20
+        && data.loginBgColor is string && data.loginBgColor.size() <= 40
+        && data.loginBgDataUrl is string && data.loginBgDataUrl.size() <= 350000
+        && data.ringkasanSubjudul is string && data.ringkasanSubjudul.size() <= 160
+        && data.ringkasanJudul is string && data.ringkasanJudul.size() <= 200
+        && data.ringkasanDeskripsi is string && data.ringkasanDeskripsi.size() <= 1000
+        && data.updatedBy is string && data.updatedBy.size() <= 120
+        && data.updatedAtLabel is string && data.updatedAtLabel.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkspaceMember(data) {
+      return data.keys().hasAll(['uid', 'ownerUid', 'roleLabel', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'ownerUid', 'roleLabel', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && isValidId(data.ownerUid)
+        && data.roleLabel is string && data.roleLabel.size() >= 1 && data.roleLabel.size() <= 60
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRoleSignature(data) {
+      return data.keys().hasAll(['role', 'nama', 'jabatan', 'ttdDataUrl', 'updatedAtLabel', 'ownerUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['role', 'nama', 'jabatan', 'ttdDataUrl', 'updatedAtLabel', 'ownerUid', 'createdAt', 'updatedAt'])
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 40
+        && data.role in ['operator', 'admin_ops', 'finance', 'owner', 'spv', 'direktur_utama', 'hrd', 'admin_timbangan']
+        && data.nama is string && data.nama.size() <= 160
+        && data.jabatan is string && data.jabatan.size() <= 120
+        && data.ttdDataUrl is string && data.ttdDataUrl.size() <= 450000
+        && data.updatedAtLabel is string && data.updatedAtLabel.size() <= 64
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOperationalActivity(data) {
+      return data.keys().hasAll([
+          'id', 'tanggal', 'judul', 'divisi', 'pic', 'status',
+          'estimasiBiaya', 'realisasiBiaya', 'statusKeuangan',
+          'catatan', 'updatedBy', 'updatedAtLabel', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tanggal', 'judul', 'divisi', 'pic', 'status',
+          'estimasiBiaya', 'realisasiBiaya', 'statusKeuangan',
+          'catatan', 'updatedBy', 'updatedAtLabel', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.tanggal is string && data.tanggal.size() <= 32
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 240
+        && data.divisi is string && data.divisi.size() >= 1 && data.divisi.size() <= 120
+        && data.pic is string && data.pic.size() >= 1 && data.pic.size() <= 120
+        && data.status is string && data.status.size() <= 32
+        && data.status in ['Terjadwal', 'Berjalan', 'Selesai', 'Tertunda']
+        && data.estimasiBiaya is number && data.estimasiBiaya >= 0
+        && data.realisasiBiaya is number && data.realisasiBiaya >= 0
+        && data.statusKeuangan is string && data.statusKeuangan.size() <= 40
+        && data.statusKeuangan in ['Belum Diajukan', 'Menunggu Verifikasi', 'Disetujui Finance']
+        && data.catatan is string && data.catatan.size() <= 2000
+        && data.updatedBy is string && data.updatedBy.size() <= 120
+        && data.updatedAtLabel is string && data.updatedAtLabel.size() <= 64
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWeighbridgeRecord(data) {
+      return data.keys().hasAll([
+          'id', 'nomorAntrian', 'nomorSpb', 'noPembayaran', 'tanggalPembayaran',
+          'tanggal', 'jamMasuk', 'jamKeluar', 'platMobil',
+          'namaSupir', 'komoditas', 'beratBruto', 'beratTarra', 'beratNetto',
+          'fotoMasuk', 'keteranganFotoMasuk', 'fotoKeluar', 'keteranganFotoKeluar',
+          'ttdSupir', 'ttdAdmin', 'namaAdmin', 'catatan', 'updatedBy',
+          'updatedAtLabel', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'nomorAntrian', 'nomorSpb', 'noPembayaran', 'tanggalPembayaran',
+          'tanggal', 'jamMasuk', 'jamKeluar', 'platMobil',
+          'namaSupir', 'komoditas', 'beratBruto', 'beratTarra', 'beratNetto',
+          'fotoMasuk', 'keteranganFotoMasuk', 'fotoKeluar', 'keteranganFotoKeluar',
+          'ttdSupir', 'ttdAdmin', 'namaAdmin', 'catatan', 'updatedBy',
+          'updatedAtLabel', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.nomorAntrian is string && data.nomorAntrian.size() <= 40
+        && data.nomorSpb is string && data.nomorSpb.size() >= 1 && data.nomorSpb.size() <= 80
+        && data.noPembayaran is string && data.noPembayaran.size() <= 80
+        && data.tanggalPembayaran is string && data.tanggalPembayaran.size() <= 32
+        && data.tanggal is string && data.tanggal.size() <= 32
+        && data.jamMasuk is string && data.jamMasuk.size() <= 20
+        && data.jamKeluar is string && data.jamKeluar.size() <= 20
+        && data.platMobil is string && data.platMobil.size() >= 1 && data.platMobil.size() <= 40
+        && data.namaSupir is string && data.namaSupir.size() >= 1 && data.namaSupir.size() <= 120
+        && data.komoditas is string && data.komoditas.size() <= 120
+        && data.beratBruto is number && data.beratBruto >= 0
+        && data.beratTarra is number && data.beratTarra >= 0
+        && data.beratNetto is number && data.beratNetto >= 0
+        && data.fotoMasuk is string && data.fotoMasuk.size() <= 200000
+        && data.keteranganFotoMasuk is string && data.keteranganFotoMasuk.size() <= 300
+        && data.fotoKeluar is string && data.fotoKeluar.size() <= 200000
+        && data.keteranganFotoKeluar is string && data.keteranganFotoKeluar.size() <= 300
+        && data.ttdSupir is string && data.ttdSupir.size() <= 450000
+        && data.ttdAdmin is string && data.ttdAdmin.size() <= 450000
+        && data.namaAdmin is string && data.namaAdmin.size() <= 120
+        && data.catatan is string && data.catatan.size() <= 2000
+        && data.updatedBy is string && data.updatedBy.size() <= 120
+        && data.updatedAtLabel is string && data.updatedAtLabel.size() <= 64
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFinancialRecord(data) {
+      return data.keys().hasAll([
+          'id', 'tanggal', 'jenis', 'kategori', 'deskripsi', 'nominal',
+          'referensiOpsId', 'statusVerifikasi', 'createdBy', 'updatedAtLabel',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tanggal', 'jenis', 'kategori', 'deskripsi', 'nominal',
+          'referensiOpsId', 'statusVerifikasi', 'createdBy', 'updatedAtLabel',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.tanggal is string && data.tanggal.size() <= 32
+        && data.jenis is string && data.jenis.size() <= 32
+        && data.jenis in ['Pemasukan', 'Pengeluaran']
+        && data.kategori is string && data.kategori.size() >= 1 && data.kategori.size() <= 120
+        && data.deskripsi is string && data.deskripsi.size() >= 1 && data.deskripsi.size() <= 500
+        && data.nominal is number && data.nominal >= 0
+        && data.referensiOpsId is string && data.referensiOpsId.size() <= 128
+        && data.statusVerifikasi is string && data.statusVerifikasi.size() <= 40
+        && data.statusVerifikasi in ['Terverifikasi', 'Menunggu Verifikasi']
+        && data.createdBy is string && data.createdBy.size() <= 120
+        && data.updatedAtLabel is string && data.updatedAtLabel.size() <= 64
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidJournalEntry(data) {
+      return data.keys().hasAll([
+          'id', 'tanggal', 'nomorBukti', 'akunDebitKode', 'akunDebitNama',
+          'akunKreditKode', 'akunKreditNama', 'keterangan', 'nominal',
+          'createdBy', 'updatedAtLabel', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tanggal', 'nomorBukti', 'akunDebitKode', 'akunDebitNama',
+          'akunKreditKode', 'akunKreditNama', 'keterangan', 'nominal',
+          'createdBy', 'updatedAtLabel', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.tanggal is string && data.tanggal.size() <= 32
+        && data.nomorBukti is string && data.nomorBukti.size() >= 1 && data.nomorBukti.size() <= 80
+        && data.akunDebitKode is string && data.akunDebitKode.size() >= 1 && data.akunDebitKode.size() <= 32
+        && data.akunDebitNama is string && data.akunDebitNama.size() >= 1 && data.akunDebitNama.size() <= 120
+        && data.akunKreditKode is string && data.akunKreditKode.size() >= 1 && data.akunKreditKode.size() <= 32
+        && data.akunKreditNama is string && data.akunKreditNama.size() >= 1 && data.akunKreditNama.size() <= 120
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && data.nominal is number && data.nominal >= 0
+        && data.createdBy is string && data.createdBy.size() <= 120
+        && data.updatedAtLabel is string && data.updatedAtLabel.size() <= 64
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPettyCashRequest(data) {
+      return data.keys().hasAll([
+          'id', 'tanggal', 'judul', 'divisi', 'pemohon', 'nominal',
+          'rincianKebutuhan', 'buktiFoto', 'status', 'catatanFinance',
+          'catatanOwner', 'createdBy', 'updatedAtLabel',
+          'verifiedByFinanceAt', 'decidedByOwnerAt', 'ownerUid',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tanggal', 'judul', 'divisi', 'pemohon', 'nominal',
+          'rincianKebutuhan', 'buktiFoto', 'status', 'catatanFinance',
+          'catatanOwner', 'createdBy', 'updatedAtLabel',
+          'verifiedByFinanceAt', 'decidedByOwnerAt', 'ownerUid',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.tanggal is string && data.tanggal.size() <= 32
+        && data.judul is string && data.judul.size() >= 1 && data.judul.size() <= 200
+        && data.divisi is string && data.divisi.size() >= 1 && data.divisi.size() <= 120
+        && data.pemohon is string && data.pemohon.size() >= 1 && data.pemohon.size() <= 120
+        && data.nominal is number && data.nominal >= 0
+        && data.rincianKebutuhan is string && data.rincianKebutuhan.size() <= 2000
+        && data.buktiFoto is string && data.buktiFoto.size() <= 450000
+        && data.status is string && data.status.size() <= 48
+        && data.status in ['Diajukan ke Finance', 'Perlu Revisi Bukti', 'Menunggu Persetujuan Owner', 'Ditutup / Disetujui', 'Ditolak']
+        && data.catatanFinance is string && data.catatanFinance.size() <= 1000
+        && data.catatanOwner is string && data.catatanOwner.size() <= 1000
+        && data.createdBy is string && data.createdBy.size() <= 120
+        && data.updatedAtLabel is string && data.updatedAtLabel.size() <= 64
+        && data.verifiedByFinanceAt is string && data.verifiedByFinanceAt.size() <= 64
+        && data.decidedByOwnerAt is string && data.decidedByOwnerAt.size() <= 64
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployeeDirectory(data) {
+      return data.keys().hasAll([
+          'id', 'nik', 'nama', 'jabatan', 'divisi', 'statusKerja',
+          'pasFoto', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'nik', 'nama', 'jabatan', 'divisi', 'statusKerja',
+          'pasFoto', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.nik is string && data.nik.size() >= 1 && data.nik.size() <= 64
+        && data.nama is string && data.nama.size() >= 1 && data.nama.size() <= 160
+        && data.jabatan is string && data.jabatan.size() >= 1 && data.jabatan.size() <= 120
+        && data.divisi is string && data.divisi.size() >= 1 && data.divisi.size() <= 120
+        && data.statusKerja is string && data.statusKerja.size() <= 32
+        && data.statusKerja in ['Tetap', 'Kontrak', 'Probation']
+        && data.pasFoto is string && data.pasFoto.size() <= 450000
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployeePrivatePii(data) {
+      return data.keys().hasAll([
+          'email', 'noHp', 'gajiPokok',
+          'bpjsKesehatanTerdaftar', 'bpjsKesehatanNoKartu', 'bpjsKesehatanFaskes',
+          'bpjsKesehatanKelas', 'bpjsKesehatanTanggalDaftar',
+          'bpjsKetenagakerjaanTerdaftar', 'bpjsKetenagakerjaanNoKpj',
+          'bpjsKetenagakerjaanProgram', 'bpjsKetenagakerjaanTanggalDaftar',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'email', 'noHp', 'gajiPokok',
+          'bpjsKesehatanTerdaftar', 'bpjsKesehatanNoKartu', 'bpjsKesehatanFaskes',
+          'bpjsKesehatanKelas', 'bpjsKesehatanTanggalDaftar',
+          'bpjsKetenagakerjaanTerdaftar', 'bpjsKetenagakerjaanNoKpj',
+          'bpjsKetenagakerjaanProgram', 'bpjsKetenagakerjaanTanggalDaftar',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.email is string && data.email.size() <= 200
+        && data.noHp is string && data.noHp.size() <= 40
+        && data.gajiPokok is number && data.gajiPokok >= 0
+        && data.bpjsKesehatanTerdaftar is bool
+        && data.bpjsKesehatanNoKartu is string && data.bpjsKesehatanNoKartu.size() <= 64
+        && data.bpjsKesehatanFaskes is string && data.bpjsKesehatanFaskes.size() <= 160
+        && data.bpjsKesehatanKelas is string && data.bpjsKesehatanKelas.size() <= 20
+        && data.bpjsKesehatanKelas in ['Kelas 1', 'Kelas 2', 'Kelas 3', '-']
+        && data.bpjsKesehatanTanggalDaftar is string && data.bpjsKesehatanTanggalDaftar.size() <= 32
+        && data.bpjsKetenagakerjaanTerdaftar is bool
+        && data.bpjsKetenagakerjaanNoKpj is string && data.bpjsKetenagakerjaanNoKpj.size() <= 64
+        && data.bpjsKetenagakerjaanProgram is string && data.bpjsKetenagakerjaanProgram.size() <= 160
+        && data.bpjsKetenagakerjaanTanggalDaftar is string && data.bpjsKetenagakerjaanTanggalDaftar.size() <= 32
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendanceRecord(data) {
+      return data.keys().hasAll([
+          'id', 'tanggal', 'employeeId', 'namaKaryawan', 'divisi',
+          'status', 'jamMasuk', 'keterangan', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'tanggal', 'employeeId', 'namaKaryawan', 'divisi',
+          'status', 'jamMasuk', 'keterangan', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.tanggal is string && data.tanggal.size() <= 32
+        && isValidId(data.employeeId)
+        && data.namaKaryawan is string && data.namaKaryawan.size() >= 1 && data.namaKaryawan.size() <= 160
+        && data.divisi is string && data.divisi.size() >= 1 && data.divisi.size() <= 120
+        && data.status is string && data.status.size() <= 24
+        && data.status in ['Hadir', 'Izin', 'Sakit', 'Cuti', 'Alpa']
+        && data.jamMasuk is string && data.jamMasuk.size() <= 20
+        && data.keterangan is string && data.keterangan.size() <= 500
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaveRequest(data) {
+      return data.keys().hasAll([
+          'id', 'employeeId', 'namaKaryawan', 'divisi', 'jenisCuti',
+          'tanggalMulai', 'tanggalSelesai', 'jumlahHari', 'alasan', 'status',
+          'createdAtLabel', 'submittedBy', 'emailNotificationStatus',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'employeeId', 'namaKaryawan', 'divisi', 'jenisCuti',
+          'tanggalMulai', 'tanggalSelesai', 'jumlahHari', 'alasan', 'status',
+          'createdAtLabel', 'submittedBy', 'emailNotificationStatus',
+          'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.employeeId)
+        && data.namaKaryawan is string && data.namaKaryawan.size() >= 1 && data.namaKaryawan.size() <= 160
+        && data.divisi is string && data.divisi.size() >= 1 && data.divisi.size() <= 120
+        && data.jenisCuti is string && data.jenisCuti.size() <= 40
+        && data.jenisCuti in ['Cuti Tahunan', 'Izin Khusus', 'Cuti Sakit', 'Cuti Melahirkan']
+        && data.tanggalMulai is string && data.tanggalMulai.size() <= 32
+        && data.tanggalSelesai is string && data.tanggalSelesai.size() <= 32
+        && data.jumlahHari is number && data.jumlahHari >= 1
+        && data.alasan is string && data.alasan.size() <= 1000
+        && data.status is string && data.status.size() <= 24
+        && data.status in ['Menunggu', 'Disetujui', 'Ditolak']
+        && data.createdAtLabel is string && data.createdAtLabel.size() <= 64
+        && data.submittedBy is string && data.submittedBy.size() <= 120
+        && data.emailNotificationStatus is string && data.emailNotificationStatus.size() <= 48
+        && data.emailNotificationStatus in ['Terkirim', 'Menunggu Pengiriman Gmail', 'Gagal']
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeavePrivateContact(data) {
+      return data.keys().hasAll(['emailKaryawan', 'emailRecipient', 'ownerUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['emailKaryawan', 'emailRecipient', 'ownerUid', 'createdAt', 'updatedAt'])
+        && data.emailKaryawan is string && data.emailKaryawan.size() <= 200
+        && data.emailRecipient is string && data.emailRecipient.size() <= 200
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmailLog(data) {
+      return data.keys().hasAll([
+          'id', 'leaveRequestId', 'recipient', 'subject', 'sentAt',
+          'channel', 'status', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'leaveRequestId', 'recipient', 'subject', 'sentAt',
+          'channel', 'status', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.leaveRequestId)
+        && data.recipient is string && data.recipient.size() <= 200
+        && data.subject is string && data.subject.size() <= 300
+        && data.sentAt is string && data.sentAt.size() <= 64
+        && data.channel is string && data.channel.size() <= 40
+        && data.channel in ['Gmail API', 'Apps Script Trigger', 'Antrean Sistem']
+        && data.status is string && data.status.size() <= 24
+        && data.status in ['Terkirim', 'Menunggu']
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSheetsConfig(data) {
+      return data.keys().hasAll([
+          'spreadsheetId', 'spreadsheetUrl', 'driveFolderId', 'driveFolderUrl',
+          'lastSyncedAt', 'lastDriveBackupAt', 'lastDriveFileUrl',
+          'hrdNotificationEmail', 'lastSyncedBy', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'spreadsheetId', 'spreadsheetUrl', 'driveFolderId', 'driveFolderUrl',
+          'lastSyncedAt', 'lastDriveBackupAt', 'lastDriveFileUrl',
+          'hrdNotificationEmail', 'lastSyncedBy', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.spreadsheetId is string && data.spreadsheetId.size() <= 256
+        && data.spreadsheetUrl is string && data.spreadsheetUrl.size() <= 512
+        && data.driveFolderId is string && data.driveFolderId.size() <= 256
+        && data.driveFolderUrl is string && data.driveFolderUrl.size() <= 512
+        && data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64
+        && data.lastDriveBackupAt is string && data.lastDriveBackupAt.size() <= 64
+        && data.lastDriveFileUrl is string && data.lastDriveFileUrl.size() <= 512
+        && data.hrdNotificationEmail is string && data.hrdNotificationEmail.size() <= 200
+        && data.lastSyncedBy is string && data.lastSyncedBy.size() <= 120
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Match Blocks (Every collection in firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminUser(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email'])
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /workspaces/{workspaceId} {
+      allow get: if isValidId(workspaceId) && isSignedIn() && (resource == null || isWorkspaceMember(workspaceId));
+      allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+      allow create: if isSignedIn()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().id == workspaceId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isWorkspaceOwner(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+              'companyName', 'ownerName', 'logoDataUrl', 'primaryColor', 'accentColor',
+              'loginBgColor', 'loginBgDataUrl', 'ringkasanSubjudul', 'ringkasanJudul',
+              'ringkasanDeskripsi', 'updatedBy', 'updatedAtLabel', 'updatedAt'
+            ]))
+        );
+      allow delete: if isAdmin() && isValidId(workspaceId);
+
+      match /members/{memberUid} {
+        allow get: if isValidId(workspaceId) && isValidId(memberUid) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(memberUid)
+          && isValidWorkspaceMember(incoming())
+          && incoming().uid == memberUid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(memberUid)
+          && isValidWorkspaceMember(incoming())
+          && incoming().uid == existing().uid
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceOwner(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly(['roleLabel', 'updatedAt']))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(memberUid)
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+      }
+
+      match /roleSignatures/{roleId} {
+        allow get: if isValidId(workspaceId) && isValidId(roleId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(roleId)
+          && isValidRoleSignature(incoming())
+          && incoming().role == roleId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(roleId)
+          && isValidRoleSignature(incoming())
+          && incoming().role == existing().role
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'nama', 'jabatan', 'ttdDataUrl', 'updatedAtLabel', 'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(roleId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+      }
+
+      match /operationalActivities/{activityId} {
+        allow get: if isValidId(workspaceId) && isValidId(activityId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(activityId)
+          && isValidOperationalActivity(incoming())
+          && incoming().id == activityId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(activityId)
+          && isValidOperationalActivity(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'tanggal', 'judul', 'divisi', 'pic', 'status', 'estimasiBiaya',
+                'realisasiBiaya', 'catatan', 'updatedBy', 'updatedAtLabel', 'updatedAt'
+              ]))
+            || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'statusKeuangan', 'updatedBy', 'updatedAtLabel', 'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(activityId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId) || existing().ownerUid == request.auth.uid);
+      }
+
+      match /weighbridgeRecords/{recordId} {
+        allow get: if isValidId(workspaceId) && isValidId(recordId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isValidWeighbridgeRecord(incoming())
+          && incoming().id == recordId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isValidWeighbridgeRecord(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'nomorAntrian', 'nomorSpb', 'noPembayaran', 'tanggalPembayaran',
+                'tanggal', 'jamMasuk', 'jamKeluar', 'platMobil', 'namaSupir',
+                'komoditas', 'beratBruto', 'beratTarra', 'beratNetto', 'fotoMasuk', 'keteranganFotoMasuk',
+                'fotoKeluar', 'keteranganFotoKeluar', 'ttdSupir',
+                'ttdAdmin', 'namaAdmin', 'catatan', 'updatedBy', 'updatedAtLabel', 'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(recordId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId) || existing().ownerUid == request.auth.uid);
+      }
+
+      match /financialRecords/{recordId} {
+        allow get: if isValidId(workspaceId) && isValidId(recordId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isValidFinancialRecord(incoming())
+          && incoming().id == recordId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isValidFinancialRecord(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'tanggal', 'jenis', 'kategori', 'deskripsi', 'nominal',
+                'referensiOpsId', 'statusVerifikasi', 'updatedAtLabel', 'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(recordId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId) || existing().ownerUid == request.auth.uid);
+      }
+
+      match /journalEntries/{entryId} {
+        allow get: if isValidId(workspaceId) && isValidId(entryId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(entryId)
+          && isValidJournalEntry(incoming())
+          && incoming().id == entryId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(entryId)
+          && isValidJournalEntry(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'tanggal', 'nomorBukti', 'akunDebitKode', 'akunDebitNama',
+                'akunKreditKode', 'akunKreditNama', 'keterangan', 'nominal',
+                'updatedAtLabel', 'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(entryId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId) || existing().ownerUid == request.auth.uid);
+      }
+
+      match /pettyCashRequests/{requestId} {
+        allow get: if isValidId(workspaceId) && isValidId(requestId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(requestId)
+          && isValidPettyCashRequest(incoming())
+          && incoming().id == requestId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().status == 'Diajukan ke Finance'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(requestId)
+          && isValidPettyCashRequest(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (
+              isWorkspaceOwner(workspaceId)
+              && existing().status in ['Ditutup / Disetujui', 'Ditolak']
+              && incoming().status in ['Menunggu Persetujuan Owner', 'Diajukan ke Finance']
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'catatanFinance', 'catatanOwner', 'verifiedByFinanceAt',
+                'decidedByOwnerAt', 'updatedAtLabel', 'updatedAt'
+              ])
+            )
+            || (
+              isWorkspaceMember(workspaceId)
+              && !(existing().status in ['Ditutup / Disetujui', 'Ditolak'])
+              && (
+                // Action 1: Admin Ops resubmits evidence & details
+                (incoming().status == 'Diajukan ke Finance'
+                  && incoming().diff(existing()).affectedKeys().hasOnly([
+                    'judul', 'divisi', 'nominal', 'rincianKebutuhan', 'buktiFoto',
+                    'status', 'updatedAtLabel', 'updatedAt'
+                  ]))
+                // Action 2: Finance verifies accuracy / requests revision
+                || (incoming().status in ['Perlu Revisi Bukti', 'Menunggu Persetujuan Owner']
+                  && incoming().diff(existing()).affectedKeys().hasOnly([
+                    'status', 'catatanFinance', 'verifiedByFinanceAt', 'updatedAtLabel', 'updatedAt'
+                  ]))
+                // Action 3: Owner closes/approves or rejects
+                || (incoming().status in ['Ditutup / Disetujui', 'Ditolak']
+                  && incoming().diff(existing()).affectedKeys().hasOnly([
+                    'status', 'catatanOwner', 'decidedByOwnerAt', 'updatedAtLabel', 'updatedAt'
+                  ]))
+                // Action 4: Revert non-terminal review back to Finance queue
+                || (incoming().status == 'Diajukan ke Finance'
+                  && incoming().diff(existing()).affectedKeys().hasOnly([
+                    'status', 'catatanFinance', 'verifiedByFinanceAt', 'updatedAtLabel', 'updatedAt'
+                  ]))
+              )
+            )
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(requestId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+      }
+
+      match /employees/{employeeId} {
+        allow get: if isValidId(workspaceId) && isValidId(employeeId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(employeeId)
+          && isValidEmployeeDirectory(incoming())
+          && incoming().id == employeeId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(employeeId)
+          && isValidEmployeeDirectory(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'nik', 'nama', 'jabatan', 'divisi', 'statusKerja', 'pasFoto', 'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(employeeId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+
+        // Isolated PII, Salary & BPJS Subcollection
+        match /private/{docId} {
+          allow get: if isValidId(workspaceId) && isValidId(employeeId) && isValidId(docId)
+            && (isAdmin() || isWorkspaceOwner(workspaceId));
+          allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+          allow create: if isSignedIn()
+            && isValidId(workspaceId)
+            && isValidId(employeeId)
+            && isValidId(docId)
+            && isValidEmployeePrivatePii(incoming())
+            && incoming().ownerUid == request.auth.uid
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/employees/$(employeeId))
+            && (isAdmin() || isWorkspaceOwner(workspaceId));
+          allow update: if isSignedIn()
+            && isValidId(workspaceId)
+            && isValidId(employeeId)
+            && isValidId(docId)
+            && isValidEmployeePrivatePii(incoming())
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              isAdmin()
+              || (isWorkspaceOwner(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'email', 'noHp', 'gajiPokok',
+                  'bpjsKesehatanTerdaftar', 'bpjsKesehatanNoKartu', 'bpjsKesehatanFaskes',
+                  'bpjsKesehatanKelas', 'bpjsKesehatanTanggalDaftar',
+                  'bpjsKetenagakerjaanTerdaftar', 'bpjsKetenagakerjaanNoKpj',
+                  'bpjsKetenagakerjaanProgram', 'bpjsKetenagakerjaanTanggalDaftar',
+                  'updatedAt'
+                ]))
+            );
+          allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(employeeId) && isValidId(docId)
+            && (isAdmin() || isWorkspaceOwner(workspaceId));
+        }
+      }
+
+      match /attendanceRecords/{recordId} {
+        allow get: if isValidId(workspaceId) && isValidId(recordId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isValidAttendanceRecord(incoming())
+          && incoming().id == recordId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(recordId)
+          && isValidAttendanceRecord(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'tanggal', 'status', 'jamMasuk', 'keterangan', 'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(recordId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId) || existing().ownerUid == request.auth.uid);
+      }
+
+      match /leaveRequests/{leaveId} {
+        allow get: if isValidId(workspaceId) && isValidId(leaveId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(leaveId)
+          && isValidLeaveRequest(incoming())
+          && incoming().id == leaveId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(leaveId)
+          && isValidLeaveRequest(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (
+              isWorkspaceMember(workspaceId)
+              && !(existing().status in ['Disetujui', 'Ditolak'])
+              && (
+                (incoming().status in ['Disetujui', 'Ditolak']
+                  && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+                || (incoming().diff(existing()).affectedKeys().hasOnly(['emailNotificationStatus', 'updatedAt']))
+              )
+            )
+            || (
+              isWorkspaceMember(workspaceId)
+              && existing().status in ['Disetujui', 'Ditolak']
+              && incoming().status == 'Menunggu'
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+            )
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(leaveId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+
+        match /private/{docId} {
+          allow get: if isValidId(workspaceId) && isValidId(leaveId) && isValidId(docId)
+            && (isAdmin() || isWorkspaceOwner(workspaceId));
+          allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+          allow create: if isSignedIn()
+            && isValidId(workspaceId)
+            && isValidId(leaveId)
+            && isValidId(docId)
+            && isValidLeavePrivateContact(incoming())
+            && incoming().ownerUid == request.auth.uid
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/leaveRequests/$(leaveId))
+            && (isAdmin() || isWorkspaceOwner(workspaceId));
+          allow update: if isSignedIn()
+            && isValidId(workspaceId)
+            && isValidId(leaveId)
+            && isValidId(docId)
+            && isValidLeavePrivateContact(incoming())
+            && incoming().ownerUid == existing().ownerUid
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              isAdmin()
+              || (isWorkspaceOwner(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                  'emailKaryawan', 'emailRecipient', 'updatedAt'
+                ]))
+            );
+          allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(leaveId) && isValidId(docId)
+            && (isAdmin() || isWorkspaceOwner(workspaceId));
+        }
+      }
+
+      match /emailLogs/{logId} {
+        allow get: if isValidId(workspaceId) && isValidId(logId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && isValidEmailLog(incoming())
+          && incoming().id == logId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(logId)
+          && isValidEmailLog(incoming())
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceOwner(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'recipient', 'sentAt', 'channel', 'status', 'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(logId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+      }
+
+      match /sheetsConfig/{configId} {
+        allow get: if isValidId(workspaceId) && isValidId(configId) && isWorkspaceMember(workspaceId);
+        allow list: if isSignedIn() && (resource.data.ownerUid == request.auth.uid || isBootstrappedAdmin());
+        allow create: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(configId)
+          && isValidSheetsConfig(incoming())
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceMember(workspaceId);
+        allow update: if isSignedIn()
+          && isValidId(workspaceId)
+          && isValidId(configId)
+          && isValidSheetsConfig(incoming())
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (isWorkspaceMember(workspaceId) && incoming().diff(existing()).affectedKeys().hasOnly([
+                'spreadsheetId', 'spreadsheetUrl', 'driveFolderId', 'driveFolderUrl',
+                'lastSyncedAt', 'lastDriveBackupAt', 'lastDriveFileUrl',
+                'hrdNotificationEmail', 'lastSyncedBy', 'updatedAt'
+              ]))
+          );
+        allow delete: if isSignedIn() && isValidId(workspaceId) && isValidId(configId)
+          && (isAdmin() || isWorkspaceOwner(workspaceId));
+      }
+    }
+  }
+}

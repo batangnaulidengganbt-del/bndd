@@ -1,0 +1,460 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Trusted Firebase admin registry document.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Company workspace root containing branding, ownership, and settings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "ownerName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "logoDataUrl": { "type": "string", "maxLength": 450000 },
+        "primaryColor": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "accentColor": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "loginBgColor": { "type": "string", "maxLength": 40 },
+        "loginBgDataUrl": { "type": "string", "maxLength": 350000 },
+        "ringkasanSubjudul": { "type": "string", "maxLength": 160 },
+        "ringkasanJudul": { "type": "string", "maxLength": 200 },
+        "ringkasanDeskripsi": { "type": "string", "maxLength": 1000 },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "updatedAtLabel": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "companyName",
+        "ownerName",
+        "logoDataUrl",
+        "primaryColor",
+        "accentColor",
+        "loginBgColor",
+        "loginBgDataUrl",
+        "ringkasanSubjudul",
+        "ringkasanJudul",
+        "ringkasanDeskripsi",
+        "updatedBy",
+        "updatedAtLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkspaceMember": {
+      "title": "WorkspaceMember",
+      "description": "Authorized member UID linked to a company workspace.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "roleLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["uid", "ownerUid", "roleLabel", "createdAt", "updatedAt"]
+    },
+    "RoleSignature": {
+      "title": "RoleSignature",
+      "description": "Official signature profile for each corporate role.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["operator", "admin_ops", "finance", "owner", "spv", "direktur_utama", "hrd", "admin_timbangan"],
+          "maxLength": 40
+        },
+        "nama": { "type": "string", "maxLength": 160 },
+        "jabatan": { "type": "string", "maxLength": 120 },
+        "ttdDataUrl": { "type": "string", "maxLength": 450000 },
+        "updatedAtLabel": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["role", "nama", "jabatan", "ttdDataUrl", "updatedAtLabel", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "OperationalActivity": {
+      "title": "OperationalActivity",
+      "description": "Operational activity tracking item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tanggal": { "type": "string", "maxLength": 32 },
+        "judul": { "type": "string", "minLength": 1, "maxLength": 240 },
+        "divisi": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pic": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Terjadwal", "Berjalan", "Selesai", "Tertunda"], "maxLength": 32 },
+        "estimasiBiaya": { "type": "number" },
+        "realisasiBiaya": { "type": "number" },
+        "statusKeuangan": { "type": "string", "enum": ["Belum Diajukan", "Menunggu Verifikasi", "Disetujui Finance"], "maxLength": 40 },
+        "catatan": { "type": "string", "maxLength": 2000 },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "updatedAtLabel": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "tanggal", "judul", "divisi", "pic", "status",
+        "estimasiBiaya", "realisasiBiaya", "statusKeuangan",
+        "catatan", "updatedBy", "updatedAtLabel", "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "WeighbridgeRecord": {
+      "title": "WeighbridgeRecord",
+      "description": "Weighbridge ticket (SPB) with queue number, incoming/outgoing photos and captions, bruto, tarra, netto, driver & admin signatures.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nomorAntrian": { "type": "string", "maxLength": 40 },
+        "nomorSpb": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "noPembayaran": { "type": "string", "maxLength": 80 },
+        "tanggalPembayaran": { "type": "string", "maxLength": 32 },
+        "tanggal": { "type": "string", "maxLength": 32 },
+        "jamMasuk": { "type": "string", "maxLength": 20 },
+        "jamKeluar": { "type": "string", "maxLength": 20 },
+        "platMobil": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "namaSupir": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "komoditas": { "type": "string", "maxLength": 120 },
+        "beratBruto": { "type": "number" },
+        "beratTarra": { "type": "number" },
+        "beratNetto": { "type": "number" },
+        "fotoMasuk": { "type": "string", "maxLength": 200000 },
+        "keteranganFotoMasuk": { "type": "string", "maxLength": 300 },
+        "fotoKeluar": { "type": "string", "maxLength": 200000 },
+        "keteranganFotoKeluar": { "type": "string", "maxLength": 300 },
+        "ttdSupir": { "type": "string", "maxLength": 450000 },
+        "ttdAdmin": { "type": "string", "maxLength": 450000 },
+        "namaAdmin": { "type": "string", "maxLength": 120 },
+        "catatan": { "type": "string", "maxLength": 2000 },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "updatedAtLabel": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "nomorAntrian", "nomorSpb", "noPembayaran", "tanggalPembayaran",
+        "tanggal", "jamMasuk", "jamKeluar", "platMobil", "namaSupir",
+        "komoditas", "beratBruto", "beratTarra", "beratNetto", "fotoMasuk", "keteranganFotoMasuk",
+        "fotoKeluar", "keteranganFotoKeluar", "ttdSupir", "ttdAdmin",
+        "namaAdmin", "catatan", "updatedBy", "updatedAtLabel", "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "FinancialRecord": {
+      "title": "FinancialRecord",
+      "description": "Financial cashflow record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tanggal": { "type": "string", "maxLength": 32 },
+        "jenis": { "type": "string", "enum": ["Pemasukan", "Pengeluaran"], "maxLength": 32 },
+        "kategori": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "deskripsi": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "nominal": { "type": "number" },
+        "referensiOpsId": { "type": "string", "maxLength": 128 },
+        "statusVerifikasi": { "type": "string", "enum": ["Terverifikasi", "Menunggu Verifikasi"], "maxLength": 40 },
+        "createdBy": { "type": "string", "maxLength": 120 },
+        "updatedAtLabel": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "tanggal", "jenis", "kategori", "deskripsi", "nominal", "referensiOpsId",
+        "statusVerifikasi", "createdBy", "updatedAtLabel", "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "ManualJournalEntry": {
+      "title": "ManualJournalEntry",
+      "description": "General journal double-entry bookkeeping item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tanggal": { "type": "string", "maxLength": 32 },
+        "nomorBukti": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "akunDebitKode": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "akunDebitNama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "akunKreditKode": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "akunKreditNama": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "nominal": { "type": "number" },
+        "createdBy": { "type": "string", "maxLength": 120 },
+        "updatedAtLabel": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "tanggal", "nomorBukti", "akunDebitKode", "akunDebitNama",
+        "akunKreditKode", "akunKreditNama", "keterangan", "nominal",
+        "createdBy", "updatedAtLabel", "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "PettyCashRequest": {
+      "title": "PettyCashRequest",
+      "description": "Petty cash request workflow across Admin Ops, Finance, and Owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tanggal": { "type": "string", "maxLength": 32 },
+        "judul": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "divisi": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "pemohon": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nominal": { "type": "number" },
+        "rincianKebutuhan": { "type": "string", "maxLength": 2000 },
+        "buktiFoto": { "type": "string", "maxLength": 450000 },
+        "status": {
+          "type": "string",
+          "enum": ["Diajukan ke Finance", "Perlu Revisi Bukti", "Menunggu Persetujuan Owner", "Ditutup / Disetujui", "Ditolak"],
+          "maxLength": 48
+        },
+        "catatanFinance": { "type": "string", "maxLength": 1000 },
+        "catatanOwner": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "maxLength": 120 },
+        "updatedAtLabel": { "type": "string", "maxLength": 64 },
+        "verifiedByFinanceAt": { "type": "string", "maxLength": 64 },
+        "decidedByOwnerAt": { "type": "string", "maxLength": 64 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "tanggal", "judul", "divisi", "pemohon", "nominal", "rincianKebutuhan",
+        "buktiFoto", "status", "catatanFinance", "catatanOwner", "createdBy",
+        "updatedAtLabel", "verifiedByFinanceAt", "decidedByOwnerAt",
+        "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "EmployeeDirectory": {
+      "title": "EmployeeDirectory",
+      "description": "Public employee directory record without PII (email, phone, salary, BPJS isolated).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "nik": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "nama": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "jabatan": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "divisi": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "statusKerja": { "type": "string", "enum": ["Tetap", "Kontrak", "Probation"], "maxLength": 32 },
+        "pasFoto": { "type": "string", "maxLength": 450000 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "nik", "nama", "jabatan", "divisi", "statusKerja", "pasFoto", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "EmployeePrivatePii": {
+      "title": "EmployeePrivatePii",
+      "description": "Isolated PII & payroll/BPJS details for an employee.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 200 },
+        "noHp": { "type": "string", "maxLength": 40 },
+        "gajiPokok": { "type": "number" },
+        "bpjsKesehatanTerdaftar": { "type": "boolean" },
+        "bpjsKesehatanNoKartu": { "type": "string", "maxLength": 64 },
+        "bpjsKesehatanFaskes": { "type": "string", "maxLength": 160 },
+        "bpjsKesehatanKelas": { "type": "string", "enum": ["Kelas 1", "Kelas 2", "Kelas 3", "-"], "maxLength": 20 },
+        "bpjsKesehatanTanggalDaftar": { "type": "string", "maxLength": 32 },
+        "bpjsKetenagakerjaanTerdaftar": { "type": "boolean" },
+        "bpjsKetenagakerjaanNoKpj": { "type": "string", "maxLength": 64 },
+        "bpjsKetenagakerjaanProgram": { "type": "string", "maxLength": 160 },
+        "bpjsKetenagakerjaanTanggalDaftar": { "type": "string", "maxLength": 32 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "email", "noHp", "gajiPokok",
+        "bpjsKesehatanTerdaftar", "bpjsKesehatanNoKartu", "bpjsKesehatanFaskes", "bpjsKesehatanKelas", "bpjsKesehatanTanggalDaftar",
+        "bpjsKetenagakerjaanTerdaftar", "bpjsKetenagakerjaanNoKpj", "bpjsKetenagakerjaanProgram", "bpjsKetenagakerjaanTanggalDaftar",
+        "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Employee attendance record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tanggal": { "type": "string", "maxLength": 32 },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "namaKaryawan": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "divisi": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "status": { "type": "string", "enum": ["Hadir", "Izin", "Sakit", "Cuti", "Alpa"], "maxLength": 24 },
+        "jamMasuk": { "type": "string", "maxLength": 20 },
+        "keterangan": { "type": "string", "maxLength": 500 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "tanggal", "employeeId", "namaKaryawan", "divisi", "status",
+        "jamMasuk", "keterangan", "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Employee leave request record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "employeeId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "namaKaryawan": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "divisi": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "jenisCuti": { "type": "string", "enum": ["Cuti Tahunan", "Izin Khusus", "Cuti Sakit", "Cuti Melahirkan"], "maxLength": 40 },
+        "tanggalMulai": { "type": "string", "maxLength": 32 },
+        "tanggalSelesai": { "type": "string", "maxLength": 32 },
+        "jumlahHari": { "type": "number" },
+        "alasan": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Menunggu", "Disetujui", "Ditolak"], "maxLength": 24 },
+        "createdAtLabel": { "type": "string", "maxLength": 64 },
+        "submittedBy": { "type": "string", "maxLength": 120 },
+        "emailNotificationStatus": { "type": "string", "enum": ["Terkirim", "Menunggu Pengiriman Gmail", "Gagal"], "maxLength": 48 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id", "employeeId", "namaKaryawan", "divisi", "jenisCuti",
+        "tanggalMulai", "tanggalSelesai", "jumlahHari", "alasan", "status",
+        "createdAtLabel", "submittedBy", "emailNotificationStatus",
+        "ownerUid", "createdAt", "updatedAt"
+      ]
+    },
+    "LeavePrivateContact": {
+      "title": "LeavePrivateContact",
+      "description": "Isolated email PII for leave request.",
+      "type": "object",
+      "properties": {
+        "emailKaryawan": { "type": "string", "maxLength": 200 },
+        "emailRecipient": { "type": "string", "maxLength": 200 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["emailKaryawan", "emailRecipient", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "EmailNotificationLog": {
+      "title": "EmailNotificationLog",
+      "description": "Audit log for leave notification emails.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "leaveRequestId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "recipient": { "type": "string", "maxLength": 200 },
+        "subject": { "type": "string", "maxLength": 300 },
+        "sentAt": { "type": "string", "maxLength": 64 },
+        "channel": { "type": "string", "enum": ["Gmail API", "Apps Script Trigger", "Antrean Sistem"], "maxLength": 40 },
+        "status": { "type": "string", "enum": ["Terkirim", "Menunggu"], "maxLength": 24 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "leaveRequestId", "recipient", "subject", "sentAt", "channel", "status", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "SheetsSyncConfig": {
+      "title": "SheetsSyncConfig",
+      "description": "Google Sheets, Drive, and HRD notification email configuration.",
+      "type": "object",
+      "properties": {
+        "spreadsheetId": { "type": "string", "maxLength": 256 },
+        "spreadsheetUrl": { "type": "string", "maxLength": 512 },
+        "driveFolderId": { "type": "string", "maxLength": 256 },
+        "driveFolderUrl": { "type": "string", "maxLength": 512 },
+        "lastSyncedAt": { "type": "string", "maxLength": 64 },
+        "lastDriveBackupAt": { "type": "string", "maxLength": 64 },
+        "lastDriveFileUrl": { "type": "string", "maxLength": 512 },
+        "hrdNotificationEmail": { "type": "string", "maxLength": 200 },
+        "lastSyncedBy": { "type": "string", "maxLength": 120 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "spreadsheetId", "spreadsheetUrl", "driveFolderId", "driveFolderUrl",
+        "lastSyncedAt", "lastDriveBackupAt", "lastDriveFileUrl", "hrdNotificationEmail",
+        "lastSyncedBy", "ownerUid", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted global admins."
+    },
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Company workspace root containing branding and ownership."
+    },
+    "/workspaces/{workspaceId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/WorkspaceMember" },
+      "description": "Authorized company members inside a workspace."
+    },
+    "/workspaces/{workspaceId}/roleSignatures/{roleId}": {
+      "schema": { "$ref": "#/entities/RoleSignature" },
+      "description": "Official signature profile per corporate role."
+    },
+    "/workspaces/{workspaceId}/operationalActivities/{activityId}": {
+      "schema": { "$ref": "#/entities/OperationalActivity" },
+      "description": "Operational activity entries."
+    },
+    "/workspaces/{workspaceId}/weighbridgeRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/WeighbridgeRecord" },
+      "description": "Weighbridge SPB tickets and signatures."
+    },
+    "/workspaces/{workspaceId}/financialRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/FinancialRecord" },
+      "description": "Income and expense financial entries."
+    },
+    "/workspaces/{workspaceId}/journalEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/ManualJournalEntry" },
+      "description": "General journal manual entries."
+    },
+    "/workspaces/{workspaceId}/pettyCashRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/PettyCashRequest" },
+      "description": "Petty cash submissions, Finance verification, and Owner approvals."
+    },
+    "/workspaces/{workspaceId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/EmployeeDirectory" },
+      "description": "Public employee directory without sensitive PII."
+    },
+    "/workspaces/{workspaceId}/employees/{employeeId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/EmployeePrivatePii" },
+      "description": "Isolated employee PII, salary, and BPJS records."
+    },
+    "/workspaces/{workspaceId}/attendanceRecords/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Employee attendance logs."
+    },
+    "/workspaces/{workspaceId}/leaveRequests/{leaveId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Employee leave requests."
+    },
+    "/workspaces/{workspaceId}/leaveRequests/{leaveId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/LeavePrivateContact" },
+      "description": "Isolated email PII for leave requests."
+    },
+    "/workspaces/{workspaceId}/emailLogs/{logId}": {
+      "schema": { "$ref": "#/entities/EmailNotificationLog" },
+      "description": "Email notification audit logs."
+    },
+    "/workspaces/{workspaceId}/sheetsConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SheetsSyncConfig" },
+      "description": "Google Sheets & Drive integration settings."
+    }
+  }
+}
